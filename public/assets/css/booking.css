@@ -109,15 +109,18 @@
   transition: background-color var(--transition-base), border-color var(--transition-base), color var(--transition-base);
 }
 
-.calendar-day-btn:hover:not(:disabled) {
+.calendar-day-btn:hover:not(:disabled):not(.is-selected) {
   border-color: var(--color-olive);
   background-color: var(--color-olive-light);
 }
 
-.calendar-day-btn.is-selected {
+.calendar-day-btn.is-selected,
+.calendar-day-btn.is-selected:hover,
+.calendar-day-btn.is-selected:focus-visible {
   background-color: var(--color-olive);
   border-color: var(--color-olive);
   color: var(--color-white);
+  box-shadow: 0 2px 8px rgba(115, 119, 68, 0.32);
 }
 
 .calendar-day-btn:disabled,

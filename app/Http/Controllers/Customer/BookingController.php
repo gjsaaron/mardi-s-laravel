@@ -31,19 +31,33 @@ class BookingController extends Controller
             ->get();
 
         $settings = SiteSetting::current();
+        $dpPercent = $settings->downPaymentPercent();
+        $earliestCarbon = $this->bookingService->earliestBookableDate();
+        $maxStandardPax = (int) ($packages->flatMap->tiers->max('pax_count') ?? 200);
+        if ($maxStandardPax < 15) {
+            $maxStandardPax = 200;
+        }
+
+        $eventTypes = array_map(
+            fn (string $t) => $t === 'Other Celebration' ? 'Other' : $t,
+            ShowcaseDataService::EVENT_TYPES
+        );
 
         return view('customer.book', [
             'pageTitle' => 'Book a Grazing Table',
             'currentPage' => 'book',
             'packages' => $packages,
             'addons' => $addons,
-            'eventTypes' => ShowcaseDataService::EVENT_TYPES,
+            'eventTypes' => $eventTypes,
             'preselectedPackageId' => $request->integer('package') ?: null,
             'preselectedTierId' => $request->integer('tier') ?: null,
-            'earliestDate' => $this->bookingService->earliestBookableDate()->toDateString(),
+            'earliestDate' => $earliestCarbon->toDateString(),
+            'earliestDateFormatted' => $earliestCarbon->format('M j, Y'),
             'prepLeadDays' => (int) $settings->prep_lead_days,
-            'dpPercent' => $settings->downPaymentPercent(),
+            'dpPercent' => $dpPercent,
+            'balPercent' => max(0, 100 - $dpPercent),
             'dpRate' => (float) $settings->down_payment_rate,
+            'maxStandardPax' => $maxStandardPax,
         ]);
     }
 

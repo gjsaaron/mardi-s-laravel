@@ -51,7 +51,7 @@
 
         <div class="p-3 d-flex flex-column h-100">
             <div class="mb-4 d-none d-lg-block">
-                <a class="brand-logo-link" href="{{ route('owner.dashboard') }}" aria-label="{{ $brandName }} Owner Dashboard">
+                <a class="brand-logo-link" href="{{ route('owner.dashboard') }}" wire:navigate aria-label="{{ $brandName }} Owner Dashboard">
                     <img src="{{ asset('assets/images/logo.png') }}" alt="{{ $brandName }}" class="brand-logo-img brand-logo-img--sidebar">
                 </a>
             </div>
@@ -60,7 +60,8 @@
                 @foreach($ownerMenuItems as $item)
                     <a class="owner-nav-link {{ $activeOwnerNav === $item['key'] ? 'active' : '' }}"
                        @if($activeOwnerNav === $item['key']) aria-current="page" @endif
-                       href="{{ route($item['route']) }}">
+                       href="{{ route($item['route']) }}"
+                       wire:navigate>
                         <i class="bi {{ $item['icon'] }}" aria-hidden="true"></i>
                         <span>{{ $item['label'] }}</span>
                     </a>
@@ -92,7 +93,9 @@
             </div>
 
             <div class="d-flex align-items-center gap-2 flex-shrink-0 ms-auto owner-topbar-actions">
-                <livewire:owner.notification-bell />
+                @persist('owner-notifications')
+                    <livewire:owner.notification-bell />
+                @endpersist
 
                 <div class="dropdown">
                     <button class="btn btn-brand-outline btn-sm-touch dropdown-toggle" type="button"
@@ -101,7 +104,7 @@
                         <span class="d-none d-sm-inline">{{ auth()->user()?->name ?? 'Owner' }}</span>
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-                        <li><a class="dropdown-item py-2" href="{{ route('owner.settings') }}"><i class="bi bi-gear me-2"></i>Settings</a></li>
+                        <li><a class="dropdown-item py-2" href="{{ route('owner.settings') }}" wire:navigate><i class="bi bi-gear me-2"></i>Settings</a></li>
                         <li><a class="dropdown-item py-2" href="{{ route('home') }}"><i class="bi bi-shop me-2"></i>View Customer Site</a></li>
                         <li><hr class="dropdown-divider"></li>
                         <li>
@@ -132,10 +135,10 @@
 
 <div class="toast-container position-fixed bottom-0 end-0 p-3" id="mbbToastStack" style="z-index: 1090;"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
-<script src="{{ asset('assets/js/components.js') }}"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous" data-navigate-once></script>
+<script src="{{ asset('assets/js/components.js') }}" data-navigate-once></script>
 @livewireScripts
-<script>
+<script data-navigate-once>
 window.showMbbToast = function (message, type = 'success') {
     const stack = document.getElementById('mbbToastStack');
     if (!stack) return;
@@ -151,12 +154,33 @@ window.showMbbToast = function (message, type = 'success') {
     el.addEventListener('hidden.bs.toast', () => el.remove());
 };
 
-document.addEventListener('livewire:init', () => {
-    Livewire.on('toast', (payload) => {
-        const data = Array.isArray(payload) ? payload[0] : payload;
-        window.showMbbToast(data?.message || 'Saved.', data?.type || 'success');
+if (!window.__mbbOwnerNavHooksBound) {
+    window.__mbbOwnerNavHooksBound = true;
+
+    document.addEventListener('livewire:init', () => {
+        Livewire.on('toast', (payload) => {
+            const data = Array.isArray(payload) ? payload[0] : payload;
+            window.showMbbToast(data?.message || 'Saved.', data?.type || 'success');
+        });
     });
-});
+
+    document.addEventListener('livewire:navigating', () => {
+        const sidebar = document.getElementById('ownerSidebar');
+        if (sidebar && typeof bootstrap !== 'undefined') {
+            bootstrap.Offcanvas.getInstance(sidebar)?.hide();
+        }
+        document.querySelectorAll('.dropdown-menu.show').forEach((menu) => {
+            const toggle = menu.parentElement?.querySelector('[data-bs-toggle="dropdown"]');
+            if (toggle && typeof bootstrap !== 'undefined') {
+                bootstrap.Dropdown.getInstance(toggle)?.hide();
+            }
+            menu.classList.remove('show');
+        });
+        document.querySelectorAll('.offcanvas-backdrop').forEach((el) => el.remove());
+        document.body.style.removeProperty('overflow');
+        document.body.style.removeProperty('padding-right');
+    });
+}
 </script>
 @stack('scripts')
 </body>

@@ -1,6 +1,6 @@
 <div>
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <a href="{{ route('owner.bookings') }}" class="btn btn-brand-outline btn-sm">
+        <a href="{{ route('owner.bookings') }}" wire:navigate class="btn btn-brand-outline btn-sm">
             <i class="bi bi-arrow-left me-1"></i>Back to Bookings
         </a>
         <div class="btn-group" role="group">
@@ -26,7 +26,7 @@
                 </span>
                 @if($booking->customer?->loyaltyCard)
                     <div class="mt-2">
-                        <a href="{{ route('owner.loyalty', ['code' => $booking->customer->loyaltyCard->card_code]) }}" class="btn btn-brand-outline btn-sm">
+                        <a href="{{ route('owner.loyalty', ['code' => $booking->customer->loyaltyCard->card_code]) }}" wire:navigate class="btn btn-brand-outline btn-sm">
                             <i class="bi bi-qr-code-scan me-1"></i>Stamp Loyalty Card
                         </a>
                     </div>

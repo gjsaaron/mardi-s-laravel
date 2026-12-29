@@ -46,7 +46,7 @@
                     @if($c->loyaltyCard)
                         <div class="small bg-success-subtle text-success rounded-3 px-3 py-2 mb-3 d-flex justify-content-between align-items-center">
                             <span><i class="bi bi-qr-code me-1"></i>{{ $c->loyaltyCard->current_stamps }} stamps &middot; {{ $c->loyaltyCard->rewards_available }} reward(s)</span>
-                            <a href="{{ route('owner.loyalty', ['code' => $c->loyaltyCard->card_code]) }}" class="fw-semibold text-success text-decoration-none">Scan &rarr;</a>
+                            <a href="{{ route('owner.loyalty', ['code' => $c->loyaltyCard->card_code]) }}" wire:navigate class="fw-semibold text-success text-decoration-none">Scan &rarr;</a>
                         </div>
                     @endif
 
@@ -81,12 +81,12 @@
                         @if($selectedCustomer->loyaltyCard)
                             <div class="alert alert-success small d-flex justify-content-between align-items-center">
                                 <span>Loyalty Card <strong>{{ $selectedCustomer->loyaltyCard->card_code }}</strong>: {{ $selectedCustomer->loyaltyCard->current_stamps }} stamps, {{ $selectedCustomer->loyaltyCard->rewards_available }} reward(s) ready.</span>
-                                <a href="{{ route('owner.loyalty', ['code' => $selectedCustomer->loyaltyCard->card_code]) }}" class="btn btn-brand btn-sm">Open in Scanner</a>
+                                <a href="{{ route('owner.loyalty', ['code' => $selectedCustomer->loyaltyCard->card_code]) }}" wire:navigate class="btn btn-brand btn-sm">Open in Scanner</a>
                             </div>
                         @endif
                         <div class="list-group list-group-flush small">
                             @forelse($selectedCustomer->bookings as $b)
-                                <a href="{{ route('owner.bookings.show', $b->id) }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                                <a href="{{ route('owner.bookings.show', $b->id) }}" wire:navigate class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
                                     <div>
                                         <strong class="font-monospace">{{ $b->reference_code }}</strong> &middot; {{ $b->event_type }}
                                         <div class="text-muted-brand">{{ $b->event_date?->format('M j, Y') }} &middot; {{ $b->event_location }}</div>

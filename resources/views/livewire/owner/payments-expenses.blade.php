@@ -36,7 +36,7 @@
                                 <td>{{ $ub->event_date?->format('M j, Y') }}</td>
                                 <td class="text-end">₱{{ number_format((float) $ub->total_price, 2) }}</td>
                                 <td class="text-end fw-bold text-danger">₱{{ number_format((float) $ub->balance_due, 2) }}</td>
-                                <td class="text-end"><a href="{{ route('owner.bookings.show', $ub->id) }}" class="btn btn-brand-outline btn-sm">Open</a></td>
+                                <td class="text-end"><a href="{{ route('owner.bookings.show', $ub->id) }}" wire:navigate class="btn btn-brand-outline btn-sm">Open</a></td>
                             </tr>
                         @endforeach
                     </tbody>

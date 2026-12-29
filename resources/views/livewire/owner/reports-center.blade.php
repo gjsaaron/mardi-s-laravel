@@ -82,7 +82,7 @@
                     <tbody>
                         @forelse($perEvent as $ev)
                             <tr>
-                                <td class="font-monospace"><a href="{{ route('owner.bookings.show', $ev['id']) }}">{{ $ev['reference_code'] }}</a></td>
+                                <td class="font-monospace"><a href="{{ route('owner.bookings.show', $ev['id']) }}" wire:navigate>{{ $ev['reference_code'] }}</a></td>
                                 <td class="text-nowrap">{{ $ev['event_date'] }}</td>
                                 <td>{{ $ev['client_name'] }} <span class="text-muted-brand">({{ $ev['event_type'] }})</span></td>
                                 <td class="text-end text-success">₱{{ number_format($ev['amount_paid'], 2) }}</td>

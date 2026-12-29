@@ -314,11 +314,13 @@
     @endif
 </div>
 
-@push('scripts')
+@assets
 <script src="{{ asset('assets/js/lib/qrcode.min.js') }}"></script>
 <script src="{{ asset('assets/js/lib/html5-qrcode.min.js') }}"></script>
+@endassets
+
+@script
 <script>
-document.addEventListener('livewire:init', () => {
     let html5Qr = null;
     let scanning = false;
     let lastCode = '';
@@ -334,8 +336,19 @@ document.addEventListener('livewire:init', () => {
         if (decodedText === lastCode && now - lastTime < 3000) return;
         lastCode = decodedText;
         lastTime = now;
-        const comp = Livewire.find(document.querySelector('[wire\\:id]')?.getAttribute('wire:id'));
-        if (comp) comp.call('handleQrDecoded', decodedText);
+        $wire.handleQrDecoded(decodedText);
+    }
+
+    async function stopCamera() {
+        if (!html5Qr || !scanning) return;
+        try {
+            await html5Qr.stop();
+            html5Qr.clear();
+        } catch (_) {}
+        scanning = false;
+        stopBtn?.classList.add('d-none');
+        startBtn?.classList.remove('d-none');
+        placeholder?.classList.remove('d-none');
     }
 
     startBtn?.addEventListener('click', async () => {
@@ -353,15 +366,7 @@ document.addEventListener('livewire:init', () => {
         }
     });
 
-    stopBtn?.addEventListener('click', async () => {
-        if (!html5Qr || !scanning) return;
-        await html5Qr.stop();
-        html5Qr.clear();
-        scanning = false;
-        stopBtn.classList.add('d-none');
-        startBtn.classList.remove('d-none');
-        placeholder?.classList.remove('d-none');
-    });
+    stopBtn?.addEventListener('click', stopCamera);
 
     fileInput?.addEventListener('change', async (e) => {
         const file = e.target.files?.[0];
@@ -376,7 +381,11 @@ document.addEventListener('livewire:init', () => {
         fileInput.value = '';
     });
 
-    Livewire.on('render-member-qr', (payload) => {
+    document.addEventListener('livewire:navigating', () => {
+        stopCamera();
+    }, { once: true });
+
+    $wire.on('render-member-qr', (payload) => {
         const data = Array.isArray(payload) ? payload[0] : payload;
         setTimeout(() => {
             const box = document.getElementById('modalMemberQrBox');
@@ -405,6 +414,5 @@ document.addEventListener('livewire:init', () => {
             }
         }, 60);
     });
-});
 </script>
-@endpush
+@endscript

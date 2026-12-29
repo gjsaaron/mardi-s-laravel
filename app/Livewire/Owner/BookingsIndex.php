@@ -49,6 +49,12 @@ class BookingsIndex extends Component
         $this->resetPage();
     }
 
+    public function resetFilters(): void
+    {
+        $this->reset(['search', 'statusFilter', 'dateFrom', 'dateTo']);
+        $this->resetPage();
+    }
+
     public function updatedMPackageTierId($val): void
     {
         if ($val) {

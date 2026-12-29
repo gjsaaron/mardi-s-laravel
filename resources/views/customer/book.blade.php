@@ -5,236 +5,431 @@
 @endpush
 
 @section('content')
-<main id="main-content" class="py-4 py-md-5">
+<main id="main-content" class="pt-4 pt-md-5 pb-md-5 booking-page-main">
     <div class="container">
-        <div class="text-center mb-4">
-            <span class="badge rounded-pill text-bg-light border text-dark mb-2">Online Grazing Reservation</span>
-            <h1 class="display-5 mb-2">Book a Grazing Table</h1>
-            <p class="text-muted-brand mx-auto mb-0" style="max-width: 640px;">
-                Check live event availability, pick your grazing set &amp; guest count, and reserve your date in 3 simple steps.
+        <header class="text-center mb-4">
+            <h1 class="display-5 mb-2">Book Your Grazing Table</h1>
+            <p class="text-muted-brand mb-0">
+                No account needed. Complete the three steps below to request your date.
             </p>
-        </div>
+        </header>
 
-        <!-- Stepper -->
-        <div class="d-flex justify-content-center gap-2 gap-md-4 mb-4 flex-wrap" id="bookingStepper">
-            <span class="badge rounded-pill px-3 py-2 fs-6 bg-dark text-white" data-step-badge="1">1. Choose Package &amp; Date</span>
-            <span class="badge rounded-pill px-3 py-2 fs-6 text-bg-light border text-dark" data-step-badge="2">2. Event &amp; Contact Details</span>
-            <span class="badge rounded-pill px-3 py-2 fs-6 text-bg-light border text-dark" data-step-badge="3">3. Review &amp; Submit</span>
-        </div>
+        <!-- 3-Step Booking Wizard (Original Mardi's Style) -->
+        <form id="bookingWizard"
+              data-down-payment-rate="{{ $dpRate }}"
+              data-prep-lead-days="{{ $prepLeadDays }}"
+              data-earliest-date="{{ $earliestDate }}"
+              data-max-standard-pax="{{ $maxStandardPax }}"
+              novalidate>
 
-        <div id="bookingSuccessCard" class="card brand-card leaf-frame rounded-4 shadow-sm p-4 p-md-5 text-center mx-auto d-none" style="max-width: 680px;">
-            <div class="state-panel-icon mx-auto mb-3"><i class="bi bi-check-lg fs-3"></i></div>
-            <h2 class="h3 mb-2">Booking Request Submitted!</h2>
-            <p class="text-muted-brand mb-3">
-                Thank you for booking with us! Save your reference code below to check approval status, view QR payment channels, and upload your down payment receipt.
-            </p>
-            <div class="p-3 bg-light rounded-4 border d-inline-block mb-4 px-4">
-                <div class="small text-muted-brand">Reference Code</div>
-                <div class="fs-3 fw-bold font-monospace" id="successRefCode">—</div>
+            <!-- Progress Stepper -->
+            <div class="booking-stepper" role="navigation" aria-label="Booking progress">
+                <div class="stepper-item is-active" data-stepper-item="1">
+                    <span class="stepper-circle">1</span>
+                    <span class="stepper-label">Event Details</span>
+                </div>
+                <div class="stepper-item" data-stepper-item="2">
+                    <span class="stepper-circle">2</span>
+                    <span class="stepper-label">Menu &amp; Add-ons</span>
+                </div>
+                <div class="stepper-item" data-stepper-item="3">
+                    <span class="stepper-circle">3</span>
+                    <span class="stepper-label">Review &amp; Confirm</span>
+                </div>
             </div>
-            <div class="d-flex flex-wrap justify-content-center gap-3">
-                <a id="successTrackLink" href="{{ route('track') }}" class="btn btn-brand">
-                    <i class="bi bi-search me-1"></i>Open Booking Tracker
-                </a>
-                <a href="{{ route('loyalty') }}" class="btn btn-brand-outline">
-                    <i class="bi bi-qr-code me-1"></i>Open Loyalty Card
-                </a>
-            </div>
-        </div>
 
-        <div id="bookingWizardRow" class="row g-4 align-items-start">
-            <div class="col-lg-8">
-                <div id="bookingFormAlert" class="alert alert-danger rounded-3 d-none"></div>
+            <div class="row g-4">
+                <!-- Main Form Steps -->
+                <div class="col-lg-8">
+                    <!-- Step 1: Event Details -->
+                    <section class="card brand-card leaf-frame rounded-4 shadow-sm p-4 p-md-5" data-step-panel="1" aria-labelledby="step1-heading">
+                        <h2 id="step1-heading" class="h4 mb-1">1. Event Details</h2>
+                        <p class="small text-muted-brand mb-4">Tell us when and where you are celebrating. Crossed-out dates are already fully booked.</p>
 
-                <!-- STEP 1 -->
-                <section id="wizardStep1" class="card brand-card rounded-4 shadow-sm p-4 p-md-5 mb-4">
-                    <h2 class="h4 mb-1">Step 1: Select Date, Package &amp; Add-ons</h2>
-                    <p class="small text-muted-brand mb-4">
-                        Minimum advance prep notice is <strong>{{ $prepLeadDays }} days</strong>. Earliest available date: <strong>{{ $earliestDate }}</strong>.
-                    </p>
-
-                    <!-- Interactive Availability Calendar -->
-                    <div class="border rounded-4 p-3 p-md-4 bg-white mb-4">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <button type="button" class="btn btn-brand-outline btn-sm" id="calPrevBtn" aria-label="Previous month">
-                                <i class="bi bi-chevron-left"></i>
-                            </button>
-                            <h3 class="h5 mb-0" id="calMonthLabel">Loading...</h3>
-                            <button type="button" class="btn btn-brand-outline btn-sm" id="calNextBtn" aria-label="Next month">
-                                <i class="bi bi-chevron-right"></i>
-                            </button>
-                        </div>
-                        <div class="row row-cols-7 g-1 text-center small fw-semibold text-muted-brand mb-2">
-                            <div class="col">Sun</div><div class="col">Mon</div><div class="col">Tue</div>
-                            <div class="col">Wed</div><div class="col">Thu</div><div class="col">Fri</div><div class="col">Sat</div>
-                        </div>
-                        <div id="calGrid" class="d-grid gap-1" style="grid-template-columns: repeat(7, 1fr);"></div>
-                        <div class="d-flex flex-wrap gap-3 mt-3 small text-muted-brand">
-                            <span><span class="badge bg-success-subtle text-success border">Available</span> Open slot</span>
-                            <span><span class="badge bg-secondary-subtle text-secondary">Unavailable</span> Prep window / Full / Blocked</span>
-                            <span>Selected: <strong id="selectedDateLabel" class="text-dark">None yet</strong></span>
-                        </div>
-                    </div>
-
-                    <!-- Package & Tier Selector -->
-                    <h3 class="h5 mb-3">Choose a Grazing Package &amp; Guest Tier *</h3>
-                    <div class="row g-3 mb-4">
-                        @foreach($packages as $pkg)
+                        <div class="row g-3">
                             <div class="col-md-6">
-                                <div class="border rounded-4 p-3 bg-white h-100 d-flex flex-column">
-                                    <div class="fw-bold mb-1">{{ $pkg->name }}</div>
-                                    <p class="small text-muted-brand mb-3">{{ \Illuminate\Support\Str::limit($pkg->description, 95) }}</p>
-                                    <div class="d-flex flex-column gap-2 mt-auto">
-                                        @foreach($pkg->tiers as $tier)
-                                            <label class="d-flex justify-content-between align-items-center border rounded-3 px-3 py-2 small bg-light" style="cursor:pointer;">
-                                                <span class="d-flex align-items-center gap-2">
-                                                    <input type="radio"
-                                                           name="selected_package_tier"
-                                                           value="{{ $tier->id }}"
-                                                           data-pkg-id="{{ $pkg->id }}"
-                                                           data-label="{{ $pkg->name }} ({{ $tier->pax_count }} pax)"
-                                                           data-price="{{ (float) $tier->price }}"
-                                                           class="form-check-input mt-0"
-                                                           @checked(
-                                                               ($preselectedTierId && $preselectedTierId === $tier->id) ||
-                                                               (! $preselectedTierId && $preselectedPackageId && $preselectedPackageId === $pkg->id && $loop->first)
-                                                           )>
-                                                    <span class="fw-medium">{{ $tier->pax_count }} pax</span>
-                                                </span>
-                                                <span class="fw-bold">₱{{ number_format((float) $tier->price, 0) }}</span>
-                                            </label>
-                                        @endforeach
-                                    </div>
+                                <label for="eventType" class="form-label">Event Type</label>
+                                <select id="eventType" name="event_type" class="form-select" required>
+                                    <option value="">Select Event Type</option>
+                                    @foreach($eventTypes as $type)
+                                        <option value="{{ $type }}">{{ $type === 'Other' ? 'Other (Please specify)' : $type }}</option>
+                                    @endforeach
+                                </select>
+                                <div class="invalid-feedback">Please select your event type.</div>
+                                <div id="eventTypeOtherWrap" class="mt-2 d-none">
+                                    <label for="eventTypeOther" class="form-label small">Specify Event Type</label>
+                                    <input type="text" id="eventTypeOther" name="event_type_other" class="form-control" placeholder="e.g. Housewarming, Gender Reveal">
+                                    <div class="invalid-feedback">Please specify your event type.</div>
                                 </div>
                             </div>
-                        @endforeach
-                    </div>
 
-                    <!-- Optional Add-ons -->
-                    @if($addons->isNotEmpty())
-                        <h3 class="h5 mb-3">Optional Add-ons</h3>
-                        <div class="row g-3 mb-4">
-                            @foreach($addons as $addon)
+                            <div class="col-md-6">
+                                <label for="eventTime" class="form-label">Event Time</label>
+                                <select id="eventTime" name="event_time" class="form-select" required>
+                                    <option value="">Select Time</option>
+                                    @foreach(['8:00 AM','9:00 AM','10:00 AM','11:00 AM','12:00 PM','1:00 PM','2:00 PM','3:00 PM','4:00 PM','5:00 PM','6:00 PM','7:00 PM','8:00 PM'] as $slot)
+                                        <option value="{{ $slot }}">{{ $slot }}</option>
+                                    @endforeach
+                                </select>
+                                <div class="invalid-feedback">Please select an event time.</div>
+                            </div>
+
+                            <!-- Interactive Date Picker with Visibly Disabled Unavailable Dates -->
+                            <div class="col-12">
+                                <label for="eventDate" class="form-label">
+                                    Event Date
+                                    <span class="fw-normal text-muted-brand ms-2">Selected: <strong id="selectedDateDisplay">Not selected</strong></span>
+                                </label>
+                                <div class="small text-muted-brand mb-2">
+                                    <i class="bi bi-info-circle me-1 text-golden" aria-hidden="true"></i>
+                                    Orders require at least <strong>{{ $prepLeadDays }} days advance prep notice</strong> (earliest bookable date: <strong>{{ $earliestDateFormatted }}</strong>).
+                                </div>
+                                <input type="hidden" id="eventDate" name="event_date" required>
+                                <div class="booking-calendar-card">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <button type="button" class="btn btn-brand-outline btn-sm-touch" id="calendarPrevMonth" aria-label="Previous month">
+                                            <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                                        </button>
+                                        <strong id="calendarMonthLabel" class="font-heading fs-5">Month Year</strong>
+                                        <button type="button" class="btn btn-brand-outline btn-sm-touch" id="calendarNextMonth" aria-label="Next month">
+                                            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                                        </button>
+                                    </div>
+                                    <div class="booking-calendar-grid mb-1" aria-hidden="true">
+                                        <div class="calendar-weekday">Sun</div>
+                                        <div class="calendar-weekday">Mon</div>
+                                        <div class="calendar-weekday">Tue</div>
+                                        <div class="calendar-weekday">Wed</div>
+                                        <div class="calendar-weekday">Thu</div>
+                                        <div class="calendar-weekday">Fri</div>
+                                        <div class="calendar-weekday">Sat</div>
+                                    </div>
+                                    <div class="booking-calendar-grid" id="bookingCalendarGrid" role="group" aria-label="Available event dates"></div>
+                                    <div class="d-flex flex-wrap gap-3 small text-muted-brand mt-3">
+                                        <span><span class="calendar-legend-dot calendar-legend-dot--available me-1"></span>Available</span>
+                                        <span><span class="calendar-legend-dot calendar-legend-dot--selected me-1"></span>Selected</span>
+                                        <span><span class="calendar-legend-dot calendar-legend-dot--unavailable me-1"></span>Unavailable / Booked</span>
+                                    </div>
+                                </div>
+                                <div class="invalid-feedback">Please pick an available date from the calendar.</div>
+                            </div>
+
+                            <div class="col-12">
+                                <label for="eventVenue" class="form-label">Event Venue &amp; City</label>
+                                <input type="text" id="eventVenue" name="venue" class="form-control" placeholder="e.g. Blue Leaf Cosmopolitan, Calamba, Laguna" required>
+                                <div class="invalid-feedback">Please enter the event venue or city.</div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Step 2: Menu & Add-ons -->
+                    <section class="card brand-card leaf-frame rounded-4 shadow-sm p-4 p-md-5 d-none" data-step-panel="2" aria-labelledby="step2-heading">
+                        <h2 id="step2-heading" class="h4 mb-1">2. Menu &amp; Add-ons</h2>
+                        <p class="small text-muted-brand mb-4">Choose your grazing table package, optional add-ons, and any dietary notes.</p>
+
+                        <h3 class="h6 mb-1">Select a Grazing Package</h3>
+                        <p class="small text-muted-brand mb-3">
+                            Standard packages cover 50&ndash;{{ $maxStandardPax }} guests. More than {{ $maxStandardPax }}? <a href="{{ route('contact') }}#custom-quote">Request a Custom Quote</a>.
+                        </p>
+                        <div class="row g-3 mb-2" id="bookingPackagesContainer">
+                            @foreach($packages as $pkg)
+                                @php
+                                    $tiers = $pkg->tiers;
+                                    $selectedTier = ($preselectedTierId ? $tiers->firstWhere('id', $preselectedTierId) : null) ?? $tiers->first();
+                                    $isSelected = ($preselectedTierId && $tiers->contains('id', $preselectedTierId))
+                                        || (! $preselectedTierId && $preselectedPackageId && $preselectedPackageId === $pkg->id);
+                                    $displayPrice = $selectedTier ? (float) $selectedTier->price : 0.0;
+                                @endphp
                                 <div class="col-md-6">
-                                    <div class="border rounded-4 p-3 bg-white h-100">
-                                        <div class="fw-semibold mb-1">{{ $addon->name }}</div>
-                                        <p class="small text-muted-brand mb-2">{{ $addon->description }}</p>
-                                        @foreach($addon->tiers as $tier)
-                                            <label class="d-flex justify-content-between align-items-center border rounded-3 px-3 py-2 small bg-light mb-2" style="cursor:pointer;">
-                                                <span class="d-flex align-items-center gap-2">
-                                                    <input type="checkbox"
-                                                           class="form-check-input mt-0 addon-checkbox"
-                                                           value="{{ $tier->id }}"
-                                                           data-label="{{ $addon->name }} ({{ $tier->pax_label }})"
-                                                           data-price="{{ (float) $tier->price }}">
-                                                    <span>{{ $tier->pax_label }}</span>
-                                                </span>
-                                                <span class="fw-bold">₱{{ number_format((float) $tier->price, 0) }}</span>
-                                            </label>
-                                        @endforeach
+                                    <div class="package-select-card d-flex flex-column h-100 {{ $isSelected ? 'is-selected' : '' }}">
+                                        <label class="d-flex justify-content-between align-items-start gap-2 mb-1" style="cursor:pointer;">
+                                            <div class="form-check mb-0">
+                                                <input class="form-check-input"
+                                                       type="radio"
+                                                       name="package_id"
+                                                       value="{{ $pkg->id }}"
+                                                       data-package-name="{{ $pkg->name }}"
+                                                       @checked($isSelected)>
+                                                <span class="fw-semibold ms-1">{{ $pkg->name }}</span>
+                                            </div>
+                                            <span class="fw-bold text-chocolate" data-pkg-price-display>₱{{ number_format($displayPrice, 0) }}</span>
+                                        </label>
+                                        <p class="small text-muted-brand ps-4 mb-2 flex-grow-1">{{ $pkg->description }}</p>
+                                        @if($tiers->isNotEmpty())
+                                            <div class="ps-4">
+                                                <select class="form-select form-select-sm package-pax-select" aria-label="Select pax for {{ $pkg->name }}">
+                                                    @foreach($tiers as $t)
+                                                        <option value="{{ $t->id }}"
+                                                                data-pax-count="{{ $t->pax_count }}"
+                                                                data-tier-price="{{ (float) $t->price }}"
+                                                                @selected($selectedTier && $selectedTier->id === $t->id)>
+                                                            {{ $t->pax_count }} pax &mdash; ₱{{ number_format((float) $t->price, 0) }}
+                                                        </option>
+                                                    @endforeach
+                                                </select>
+                                            </div>
+                                        @endif
                                     </div>
                                 </div>
                             @endforeach
                         </div>
-                    @endif
+                        <div id="packageSelectionFeedback" class="text-danger small mb-2 d-none">
+                            Please choose a grazing package to continue.
+                        </div>
 
-                    <div class="d-flex justify-content-end">
-                        <button type="button" class="btn btn-brand px-4" id="toStep2Btn">
-                            Continue to Event Details <i class="bi bi-arrow-right ms-1"></i>
-                        </button>
-                    </div>
-                </section>
+                        <hr class="brand-divider">
 
-                <!-- STEP 2 -->
-                <section id="wizardStep2" class="card brand-card rounded-4 shadow-sm p-4 p-md-5 mb-4 d-none">
-                    <h2 class="h4 mb-3">Step 2: Event &amp; Contact Details</h2>
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <label class="form-label fw-medium" for="bFullName">Full Name *</label>
-                            <input id="bFullName" type="text" class="form-control" placeholder="e.g., Camille Santos" required>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label fw-medium" for="bPhone">Philippine Mobile Number *</label>
-                            <input id="bPhone" type="tel" class="form-control" placeholder="09XX XXX XXXX" required>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label fw-medium" for="bEmail">Email Address (for status updates &amp; receipts)</label>
-                            <input id="bEmail" type="email" class="form-control" placeholder="you@example.com">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label fw-medium" for="bEventType">Event Type *</label>
-                            <select id="bEventType" class="form-select" required>
-                                @foreach($eventTypes as $et)
-                                    <option value="{{ $et }}">{{ $et }}</option>
+                        @if($addons->isNotEmpty())
+                            <h3 class="h6 mb-3">Optional Add-ons</h3>
+                            <div class="d-flex flex-column gap-2 mb-4" id="bookingAddonsContainer">
+                                @foreach($addons as $addon)
+                                    @foreach($addon->tiers as $tier)
+                                        @php $tierLabel = $tier->pax_label !== '' ? ($addon->name . ' (' . $tier->pax_label . ')') : $addon->name; @endphp
+                                        <label class="addon-toggle-row d-flex justify-content-between align-items-center gap-3" style="cursor:pointer;">
+                                            <div class="form-check mb-0">
+                                                <input class="form-check-input"
+                                                       type="checkbox"
+                                                       name="addons[]"
+                                                       value="{{ $tier->id }}"
+                                                       data-addon-tier-id="{{ $tier->id }}"
+                                                       data-addon-name="{{ $tierLabel }}"
+                                                       data-addon-price="{{ (float) $tier->price }}">
+                                                <span class="form-check-label">
+                                                    <span class="fw-semibold d-block">{{ $tierLabel }}</span>
+                                                    <span class="small text-muted-brand">{{ $addon->description }}</span>
+                                                </span>
+                                            </div>
+                                            <span class="fw-semibold text-chocolate text-nowrap">+₱{{ number_format((float) $tier->price, 0) }}</span>
+                                        </label>
+                                    @endforeach
                                 @endforeach
-                            </select>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label fw-medium" for="bEventTime">Event Start Time</label>
-                            <input id="bEventTime" type="text" class="form-control" placeholder="e.g., 3:00 PM">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label fw-medium" for="bEventLocation">Venue Name &amp; Address *</label>
-                            <input id="bEventLocation" type="text" class="form-control" placeholder="Full venue &amp; city" required>
-                        </div>
-                        <div class="col-12">
-                            <label class="form-label fw-medium" for="bSpecialRequests">Dietary Notes, Allergies &amp; Styling Preferences</label>
-                            <textarea id="bSpecialRequests" rows="3" class="form-control" placeholder="Pork-free, nut allergy, rustic olive floral motif..."></textarea>
-                        </div>
-                    </div>
-                    <div class="d-flex justify-content-between mt-4">
-                        <button type="button" class="btn btn-brand-outline" id="backToStep1Btn">
-                            <i class="bi bi-arrow-left me-1"></i>Back
-                        </button>
-                        <button type="button" class="btn btn-brand px-4" id="toStep3Btn">
-                            Review Booking <i class="bi bi-arrow-right ms-1"></i>
-                        </button>
-                    </div>
-                </section>
+                            </div>
+                        @endif
 
-                <!-- STEP 3 -->
-                <section id="wizardStep3" class="card brand-card rounded-4 shadow-sm p-4 p-md-5 mb-4 d-none">
-                    <h2 class="h4 mb-3">Step 3: Review &amp; Confirm Inquiry</h2>
-                    <div id="reviewDetailsBox" class="bg-light rounded-4 p-3 p-md-4 mb-4 small"></div>
-                    <div class="alert alert-warning rounded-3 small mb-4">
-                        <i class="bi bi-info-circle me-1"></i>
-                        No payment is required right now. Once we approve your request, you&rsquo;ll receive an email unlocking GCash / Maya / Bank QR payment and receipt upload on your Booking Tracker ({{ $dpPercent }}% down payment required to lock your date).
-                    </div>
-                    <div class="d-flex justify-content-between">
-                        <button type="button" class="btn btn-brand-outline" id="backToStep2Btn">
-                            <i class="bi bi-arrow-left me-1"></i>Edit Details
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <span class="form-label d-block">Dietary Preferences &amp; Allergies</span>
+                                <div class="d-flex flex-wrap gap-3">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="allergyPorkFree" name="allergies[]" value="Pork-free">
+                                        <label class="form-check-label" for="allergyPorkFree">Pork-free</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="allergyNutFree" name="allergies[]" value="Nut-free">
+                                        <label class="form-check-label" for="allergyNutFree">Nut-free</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="allergyVegetarian" name="allergies[]" value="Vegetarian-friendly">
+                                        <label class="form-check-label" for="allergyVegetarian">Vegetarian-friendly</label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <label for="specialRequests" class="form-label">Special Requests or Theme Notes</label>
+                                <textarea id="specialRequests" name="special_requests" class="form-control" rows="3" placeholder="e.g. Garden cream &amp; olive motif, specific cheese preference, or gate pass details..."></textarea>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Step 3: Review & Confirm -->
+                    <section class="card brand-card leaf-frame rounded-4 shadow-sm p-4 p-md-5 d-none" data-step-panel="3" aria-labelledby="step3-heading">
+                        <h2 id="step3-heading" class="h4 mb-1">3. Review &amp; Confirm</h2>
+                        <p class="small text-muted-brand mb-4">Enter your contact details and review your price breakdown before submitting.</p>
+
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label for="contactName" class="form-label">Full Name</label>
+                                <input type="text" id="contactName" name="contact_name" class="form-control" placeholder="e.g. Camille Santos" required>
+                                <div class="invalid-feedback">Please enter your full name.</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="contactPhone" class="form-label">Mobile Number</label>
+                                <input type="tel" id="contactPhone" name="contact_phone" class="form-control" maxlength="16" placeholder="09171234567 or +639171234567" required>
+                                <div class="invalid-feedback">Please enter a valid 11-digit Philippine mobile number.</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="contactEmail" class="form-label">Email Address</label>
+                                <input type="email" id="contactEmail" name="contact_email" class="form-control" placeholder="camille@example.com" required>
+                                <div class="invalid-feedback">Please enter a valid email address.</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label d-block">Preferred Update Channel <span class="text-danger">*</span></label>
+                                <div id="preferredChannelGroup" class="d-flex flex-wrap gap-3 pt-1">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="preferred_channels[]" id="channelSms" value="SMS / Viber">
+                                        <label class="form-check-label" for="channelSms">SMS / Viber</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="preferred_channels[]" id="channelEmail" value="Email" checked>
+                                        <label class="form-check-label" for="channelEmail">Email</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="preferred_channels[]" id="channelMessenger" value="Messenger">
+                                        <label class="form-check-label" for="channelMessenger">Facebook Messenger</label>
+                                    </div>
+                                </div>
+                                <div id="preferredChannelFeedback" class="invalid-feedback d-none">Please select at least one preferred update channel.</div>
+                            </div>
+                        </div>
+
+                        <!-- Price & Event Breakdown -->
+                        <div class="card brand-card-warm rounded-4 p-3 p-md-4 mb-4">
+                            <h3 class="h6 mb-3">Booking Summary</h3>
+                            <dl class="row mb-0 small g-2">
+                                <dt class="col-sm-4 text-muted-brand">Event</dt>
+                                <dd class="col-sm-8 mb-1 fw-semibold" id="reviewEventSummary">—</dd>
+                                <dt class="col-sm-4 text-muted-brand">Venue</dt>
+                                <dd class="col-sm-8 mb-1" id="reviewVenueSummary">—</dd>
+                                <dt class="col-sm-4 text-muted-brand">Package</dt>
+                                <dd class="col-sm-8 mb-1" id="reviewPackageLine">—</dd>
+                                <dt class="col-sm-4 text-muted-brand">Add-ons</dt>
+                                <dd class="col-sm-8 mb-1" id="reviewAddonsLine">None</dd>
+                            </dl>
+                            <hr class="brand-divider my-3">
+                            <div class="d-flex justify-content-between fw-bold mb-1">
+                                <span>Total Estimated Amount</span>
+                                <span id="reviewTotal">₱0</span>
+                            </div>
+                            <div class="d-flex justify-content-between text-chocolate fw-semibold small mb-1">
+                                <span>{{ $dpPercent }}% Down Payment (to reserve date)</span>
+                                <span id="reviewDownPayment">₱0</span>
+                            </div>
+                            <div class="d-flex justify-content-between text-muted-brand small">
+                                <span>{{ $balPercent }}% Balance (due on event day)</span>
+                                <span id="reviewBalance">₱0</span>
+                            </div>
+                        </div>
+
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="termsConsent" required>
+                            <label class="form-check-label" for="termsConsent">
+                                I understand that a {{ $dpPercent }}% down payment is required to confirm my booking date, and I agree to the booking terms.
+                            </label>
+                            <div class="invalid-feedback">Please agree to the booking terms before submitting.</div>
+                        </div>
+                    </section>
+
+                    <!-- Navigation Controls -->
+                    <div class="d-flex justify-content-between align-items-center gap-3 mt-4 mb-4 mb-lg-0">
+                        <button type="button" class="btn btn-brand-outline d-none" id="bookingPrevBtn">
+                            <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                            <span>Previous</span>
                         </button>
-                        <button type="button" class="btn btn-brand px-4" id="submitBookingBtn">
-                            <i class="bi bi-check2-circle me-1"></i>Submit Booking Request
+                        <button type="button" class="btn btn-brand ms-auto" id="bookingNextBtn">
+                            <span>Continue</span>
+                            <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                        </button>
+                        <button type="submit" class="btn btn-brand ms-auto d-none" id="bookingSubmitBtn">
+                            <i class="bi bi-check2-circle" aria-hidden="true"></i>
+                            <span>Confirm Booking Request</span>
                         </button>
                     </div>
-                </section>
-            </div>
+                </div>
 
-            <!-- Sticky Running Summary -->
-            <div class="col-lg-4">
-                <aside class="card brand-card rounded-4 shadow-sm p-4 sticky-top" style="top: 96px;">
-                    <h2 class="h5 mb-3">Booking Summary</h2>
-                    <div class="small text-muted-brand mb-1">Selected Event Date</div>
-                    <div class="fw-semibold mb-3" id="summaryDate">Not selected</div>
-
-                    <div class="small text-muted-brand mb-1">Selected Items</div>
-                    <ul class="list-unstyled d-flex flex-column gap-2 small mb-3" id="summaryItems">
-                        <li class="text-muted-brand">No package selected yet.</li>
-                    </ul>
-
-                    <hr class="my-3">
-                    <div class="d-flex justify-content-between align-items-center mb-1">
-                        <span class="fw-semibold">Estimated Total</span>
-                        <span class="fs-4 fw-bold text-primary-brand" id="summaryTotal">₱0.00</span>
-                    </div>
-                    <div class="d-flex justify-content-between align-items-center small text-muted-brand">
-                        <span>{{ $dpPercent }}% Down Payment (upon approval)</span>
-                        <span class="fw-semibold" id="summaryDp">₱0.00</span>
+                <!-- Desktop Sticky Running Total Panel -->
+                <aside class="col-lg-4 d-none d-lg-block" aria-label="Running total summary">
+                    <div class="card brand-card rounded-4 shadow-sm p-4 booking-summary-card">
+                        <h2 class="h5 mb-3">Running Total</h2>
+                        <dl class="row small mb-3 g-2">
+                            <dt class="col-5 text-muted-brand">Event Type</dt>
+                            <dd class="col-7 text-end mb-0" id="summaryEventType">Not selected</dd>
+                            <dt class="col-5 text-muted-brand">Date</dt>
+                            <dd class="col-7 text-end mb-0" id="summaryEventDate">Not selected</dd>
+                            <dt class="col-5 text-muted-brand">Time</dt>
+                            <dd class="col-7 text-end mb-0" id="summaryEventTime">Not selected</dd>
+                        </dl>
+                        <hr class="brand-divider my-3">
+                        <div class="d-flex justify-content-between small mb-2">
+                            <span id="summaryPackageName" class="text-muted-brand">Package: Not selected</span>
+                            <span id="summaryPackagePrice" class="fw-semibold">₱0</span>
+                        </div>
+                        <div class="d-flex justify-content-between small mb-3">
+                            <span class="text-muted-brand">Add-ons</span>
+                            <span id="summaryAddonsPrice" class="fw-semibold">₱0</span>
+                        </div>
+                        <div class="card brand-card-warm rounded-4 p-3">
+                            <div class="d-flex justify-content-between fw-bold fs-5 mb-1">
+                                <span>Total</span>
+                                <span id="summaryTotal" class="text-chocolate">₱0</span>
+                            </div>
+                            <div class="d-flex justify-content-between small fw-semibold mb-1">
+                                <span>{{ $dpPercent }}% Down Payment</span>
+                                <span id="summaryDownPayment">₱0</span>
+                            </div>
+                            <div class="d-flex justify-content-between small text-muted-brand">
+                                <span>{{ $balPercent }}% Balance</span>
+                                <span id="summaryBalance">₱0</span>
+                            </div>
+                        </div>
                     </div>
                 </aside>
             </div>
+        </form>
+
+        <!-- Mobile Sticky Bottom Running Total Bar -->
+        <div class="mobile-total-bar d-lg-none" id="mobileTotalBar">
+            <div class="container d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="small text-muted-brand">Estimated Total</div>
+                    <div class="fw-bold fs-5 text-chocolate" id="mobileRunningTotal">₱0</div>
+                </div>
+                <div class="text-end">
+                    <div class="small text-muted-brand">{{ $dpPercent }}% Down Payment</div>
+                    <div class="fw-semibold" id="mobileDownPayment">₱0</div>
+                </div>
+            </div>
         </div>
+
+        <!-- Confirmation Screen (Hidden until Step 3 submit) -->
+        <section id="bookingConfirmation" class="card brand-card leaf-frame rounded-4 shadow-sm p-4 p-md-5 mx-auto d-none" aria-labelledby="confirm-heading">
+            <div class="text-center mb-4">
+                <div class="state-panel-icon mx-auto mb-3">
+                    <i class="bi bi-check2-circle" aria-hidden="true"></i>
+                </div>
+                <h2 id="confirm-heading" class="h2 mb-2">Booking Request Received!</h2>
+                <p class="text-muted-brand mb-3" id="confirmEventSummary">Your grazing table request has been logged.</p>
+                <div class="d-inline-flex flex-wrap align-items-center justify-content-center gap-2">
+                    <span class="badge rounded-pill text-bg-light border text-dark fs-6 px-3 py-2">
+                        Reference: <strong id="confirmRefNumber">#MBB-2026-0000</strong>
+                    </span>
+                    <span class="badge rounded-pill status-badge status-badge--pending">
+                        <i class="bi bi-hourglass-split" aria-hidden="true"></i>
+                        <span>Pending Review</span>
+                    </span>
+                </div>
+            </div>
+
+            <div class="row g-4 mb-4">
+                <div class="col-md-6">
+                    <div class="card brand-card-warm rounded-4 p-4 h-100">
+                        <h3 class="h5 mb-2">Next Step: Pending Admin Approval</h3>
+                        <p class="small text-muted-brand mb-3">
+                            <strong>No payment is required yet.</strong> Our team is reviewing your event date and booking details.
+                        </p>
+                        <div class="p-3 rounded-3 bg-white border small text-muted-brand">
+                            Once approved, we will send you a confirmation email and unlock our GCash / Maya QR code and receipt upload form on the <strong>Booking Tracker</strong> for your <strong>{{ $dpPercent }}% down payment (<span id="confirmDownPayment">₱0</span>)</strong>.
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card brand-card rounded-4 shadow-sm p-4 h-100">
+                        <h3 class="h5 mb-2">What Happens Next</h3>
+                        <ol class="small text-muted-brand d-flex flex-column gap-2 ps-3 mb-0">
+                            <li>We sent a copy of your booking request summary to <strong id="confirmCustomerEmail">your email</strong>.</li>
+                            <li>Wait for our approval email before sending your {{ $dpPercent }}% down payment via the <strong>Booking Tracker</strong>.</li>
+                            <li>Once your payment receipt is verified, your booking moves to <strong>Confirmed</strong> and locks your date.</li>
+                            <li>Ingredient sourcing and prep begin <strong>{{ $prepLeadDays }} days before</strong> your event.</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap justify-content-center gap-3">
+                <a class="btn btn-brand" id="confirmTrackLink" href="{{ route('track') }}">Track Booking Status</a>
+                <a class="btn btn-brand-outline" href="{{ route('home') }}">Back to Home</a>
+                <a class="btn btn-brand-outline" href="{{ route('book') }}">Book Another Event</a>
+            </div>
+        </section>
     </div>
 </main>
 @endsection
@@ -242,214 +437,460 @@
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', () => {
-    const earliestDate = @json($earliestDate);
-    const dpRate = {{ $dpRate }};
+    const wizard = document.getElementById('bookingWizard');
+    if (!wizard) return;
+
     const availabilityUrl = @json(route('api.availability'));
     const storeUrl = @json(route('api.bookings.store'));
-    const csrf = document.querySelector('meta[name="csrf-token"]').content;
+    const trackBaseUrl = @json(route('track'));
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
 
-    const now = new Date(earliestDate + 'T00:00:00');
-    let calYear = now.getFullYear();
-    let calMonth = now.getMonth() + 1;
-    let selectedDate = '';
+    const downPaymentRate = parseFloat(wizard.getAttribute('data-down-payment-rate') || '0.5');
+    const prepLeadDays = Math.max(0, parseInt(wizard.getAttribute('data-prep-lead-days') || '3', 10) || 0);
+    const earliestIso = wizard.getAttribute('data-earliest-date') || '';
 
-    const fmtPeso = v => '₱' + Number(v || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const unavailableMap = {};
+    const availabilityCache = {};
 
-    function showAlert(msg) {
-        const box = document.getElementById('bookingFormAlert');
-        if (!msg) { box.classList.add('d-none'); return; }
-        box.textContent = msg;
-        box.classList.remove('d-none');
-        box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    let currentStep = 1;
+    const totalSteps = 3;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const minBookableDate = earliestIso
+        ? new Date(earliestIso + 'T00:00:00')
+        : new Date(today.getFullYear(), today.getMonth(), today.getDate() + (prepLeadDays > 0 ? prepLeadDays + 1 : 0));
+
+    let calendarViewDate = new Date(minBookableDate.getFullYear(), minBookableDate.getMonth(), 1);
+    let selectedDateIso = '';
+
+    const stepPanels = wizard.querySelectorAll('[data-step-panel]');
+    const stepperItems = wizard.querySelectorAll('[data-stepper-item]');
+    const prevBtn = document.getElementById('bookingPrevBtn');
+    const nextBtn = document.getElementById('bookingNextBtn');
+    const submitBtn = document.getElementById('bookingSubmitBtn');
+
+    const eventDateInput = document.getElementById('eventDate');
+    const eventDateDisplay = document.getElementById('selectedDateDisplay');
+    const calendarGrid = document.getElementById('bookingCalendarGrid');
+    const calendarMonthLabel = document.getElementById('calendarMonthLabel');
+    const calendarPrevMonthBtn = document.getElementById('calendarPrevMonth');
+    const calendarNextMonthBtn = document.getElementById('calendarNextMonth');
+
+    function formatPeso(amount) {
+        return '₱' + Math.round(amount || 0).toLocaleString('en-PH');
     }
 
-    function setStep(step) {
-        showAlert('');
-        [1, 2, 3].forEach(n => {
-            document.getElementById('wizardStep' + n).classList.toggle('d-none', n !== step);
-            const b = document.querySelector(`[data-step-badge="${n}"]`);
-            if (b) {
-                b.classList.toggle('bg-dark', n === step);
-                b.classList.toggle('text-white', n === step);
-                b.classList.toggle('text-bg-light', n !== step);
-                b.classList.toggle('border', n !== step);
-                b.classList.toggle('text-dark', n !== step);
-            }
-        });
+    function formatDisplayDate(iso) {
+        if (!iso) return 'Not selected';
+        const [y, m, d] = iso.split('-').map(Number);
+        const dt = new Date(y, m - 1, d);
+        return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
     }
 
-    function getSelectedItems() {
-        const items = [];
-        const pkg = document.querySelector('input[name="selected_package_tier"]:checked');
-        if (pkg) {
-            items.push({
-                item_type: 'Package',
-                package_tier_id: Number(pkg.value),
-                quantity: 1,
-                label: pkg.dataset.label,
-                price: Number(pkg.dataset.price || 0),
+    function toIsoDate(dateObj) {
+        const y = dateObj.getFullYear();
+        const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const d = String(dateObj.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+    }
+
+    async function ensureMonthAvailability(year, monthOneBased) {
+        const key = `${year}-${String(monthOneBased).padStart(2, '0')}`;
+        if (availabilityCache[key]) return;
+        availabilityCache[key] = true;
+        try {
+            const resp = await fetch(`${availabilityUrl}?year=${year}&month=${monthOneBased}`, {
+                headers: { 'Accept': 'application/json' }
             });
+            const json = await resp.json();
+            const days = json?.data?.days || [];
+            days.forEach((d) => {
+                if (!d.date) return;
+                if (!d.is_available) {
+                    unavailableMap[d.date] = d.max_events === 0 ? 'Blocked date' : 'Fully booked';
+                } else {
+                    delete unavailableMap[d.date];
+                }
+            });
+            renderCalendar();
+        } catch (_) {
+            // Keep existing availability map on transient network error
         }
-        document.querySelectorAll('.addon-checkbox:checked').forEach(cb => {
-            items.push({
-                item_type: 'Addon',
-                addon_tier_id: Number(cb.value),
-                quantity: 1,
-                label: cb.dataset.label,
-                price: Number(cb.dataset.price || 0),
+    }
+
+    function renderCalendar() {
+        if (!calendarGrid || !calendarMonthLabel) return;
+        const year = calendarViewDate.getFullYear();
+        const month = calendarViewDate.getMonth();
+        ensureMonthAvailability(year, month + 1);
+
+        calendarMonthLabel.textContent = calendarViewDate.toLocaleDateString('en-US', {
+            month: 'long',
+            year: 'numeric',
+        });
+
+        const firstDayIndex = new Date(year, month, 1).getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+        calendarGrid.innerHTML = '';
+
+        for (let i = 0; i < firstDayIndex; i += 1) {
+            calendarGrid.appendChild(document.createElement('div'));
+        }
+
+        for (let day = 1; day <= daysInMonth; day += 1) {
+            const cellDate = new Date(year, month, day);
+            const iso = toIsoDate(cellDate);
+            const isPast = cellDate < today;
+            const isPrepBlocked = !isPast && cellDate < minBookableDate;
+            const unavailableReason = unavailableMap[iso] || '';
+            const isDisabled = isPast || isPrepBlocked || unavailableReason !== '';
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'calendar-day-btn';
+            btn.textContent = String(day);
+            btn.setAttribute('data-date', iso);
+
+            if (isDisabled) {
+                btn.disabled = true;
+                btn.classList.add('is-unavailable');
+                btn.title = isPast
+                    ? 'Past date'
+                    : (isPrepBlocked ? `Prep lead time (${prepLeadDays} days required)` : unavailableReason);
+                btn.setAttribute('aria-label', `${formatDisplayDate(iso)} — Unavailable`);
+            } else {
+                btn.setAttribute('aria-label', `Select ${formatDisplayDate(iso)}`);
+                if (iso === selectedDateIso) {
+                    btn.classList.add('is-selected');
+                    btn.setAttribute('aria-pressed', 'true');
+                }
+                btn.addEventListener('click', () => {
+                    selectedDateIso = iso;
+                    eventDateInput.value = iso;
+                    eventDateInput.classList.remove('is-invalid');
+                    if (eventDateDisplay) eventDateDisplay.textContent = formatDisplayDate(iso);
+                    renderCalendar();
+                    updateSummary();
+                });
+            }
+
+            calendarGrid.appendChild(btn);
+        }
+    }
+
+    calendarPrevMonthBtn?.addEventListener('click', () => {
+        calendarViewDate = new Date(calendarViewDate.getFullYear(), calendarViewDate.getMonth() - 1, 1);
+        renderCalendar();
+    });
+
+    calendarNextMonthBtn?.addEventListener('click', () => {
+        calendarViewDate = new Date(calendarViewDate.getFullYear(), calendarViewDate.getMonth() + 1, 1);
+        renderCalendar();
+    });
+
+    function getSelectedPackage() {
+        const checked = wizard.querySelector('input[name="package_id"]:checked');
+        if (!checked) return null;
+        const card = checked.closest('.package-select-card');
+        const paxSelect = card ? card.querySelector('.package-pax-select') : null;
+        const baseName = checked.getAttribute('data-package-name') || '';
+
+        if (paxSelect && paxSelect.selectedOptions && paxSelect.selectedOptions[0]) {
+            const opt = paxSelect.selectedOptions[0];
+            const paxCount = parseInt(opt.getAttribute('data-pax-count') || '0', 10) || 0;
+            const tierPrice = parseFloat(opt.getAttribute('data-tier-price') || '0');
+            return {
+                id: checked.value,
+                tierId: parseInt(opt.value, 10) || 0,
+                paxCount,
+                name: paxCount ? `${baseName} (${paxCount} pax)` : baseName,
+                price: tierPrice,
+            };
+        }
+        return null;
+    }
+
+    function getSelectedAddons() {
+        const addons = [];
+        wizard.querySelectorAll('input[name="addons[]"]:checked').forEach((checkbox) => {
+            addons.push({
+                id: checkbox.value,
+                tierId: parseInt(checkbox.getAttribute('data-addon-tier-id') || checkbox.value, 10) || 0,
+                name: checkbox.getAttribute('data-addon-name') || '',
+                price: parseFloat(checkbox.getAttribute('data-addon-price') || '0'),
             });
         });
-        return items;
+        return addons;
     }
 
     function updateSummary() {
-        document.getElementById('summaryDate').textContent = selectedDate || 'Not selected';
-        document.getElementById('selectedDateLabel').textContent = selectedDate || 'None yet';
-        const items = getSelectedItems();
-        const ul = document.getElementById('summaryItems');
-        if (!items.length) {
-            ul.innerHTML = '<li class="text-muted-brand">No package selected yet.</li>';
-        } else {
-            ul.innerHTML = items.map(it =>
-                `<li class="d-flex justify-content-between gap-2"><span>${it.label}</span><span class="fw-semibold">${fmtPeso(it.price)}</span></li>`
-            ).join('');
-        }
-        const total = items.reduce((acc, it) => acc + it.price, 0);
-        document.getElementById('summaryTotal').textContent = fmtPeso(total);
-        document.getElementById('summaryDp').textContent = fmtPeso(total * dpRate);
-    }
+        const pkg = getSelectedPackage();
+        const addons = getSelectedAddons();
 
-    async function loadCalendar() {
-        const label = document.getElementById('calMonthLabel');
-        const grid = document.getElementById('calGrid');
-        const dt = new Date(calYear, calMonth - 1, 1);
-        label.textContent = dt.toLocaleString('en-US', { month: 'long', year: 'numeric' });
-        grid.innerHTML = '<div class="text-center py-4 text-muted-brand" style="grid-column: 1/-1;">Checking open slots...</div>';
-
-        const resp = await fetch(`${availabilityUrl}?year=${calYear}&month=${calMonth}`);
-        const json = await resp.json();
-        const days = json?.data?.days || [];
-        const firstWeekday = new Date(calYear, calMonth - 1, 1).getDay();
-
-        grid.innerHTML = '';
-        for (let i = 0; i < firstWeekday; i++) {
-            grid.appendChild(document.createElement('div'));
-        }
-
-        days.forEach(d => {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            const dayNum = Number(d.date.split('-')[2]);
-            const tooEarly = d.date < earliestDate;
-            const open = d.is_available && !tooEarly;
-            btn.className = 'btn btn-sm py-2 rounded-3 border ' + (
-                selectedDate === d.date ? 'btn-brand' :
-                open ? 'btn-light text-dark' : 'btn-light text-muted opacity-50'
-            );
-            btn.disabled = !open;
-            btn.innerHTML = `<div class="fw-semibold">${dayNum}</div><div style="font-size:10px;">${open ? d.remaining_slots + ' left' : (tooEarly ? 'Prep' : 'Full')}</div>`;
-            if (open) {
-                btn.addEventListener('click', () => {
-                    selectedDate = d.date;
-                    updateSummary();
-                    loadCalendar();
-                });
-            }
-            grid.appendChild(btn);
+        wizard.querySelectorAll('.package-select-card').forEach((card) => {
+            const radio = card.querySelector('input[type="radio"]');
+            card.classList.toggle('is-selected', Boolean(radio && radio.checked));
         });
+
+        const pkgPrice = pkg ? pkg.price : 0;
+        const addonsTotal = addons.reduce((sum, item) => sum + item.price, 0);
+        const grandTotal = pkgPrice + addonsTotal;
+        const downPayment = grandTotal * downPaymentRate;
+        const balance = grandTotal - downPayment;
+
+        const eventTypeSelect = document.getElementById('eventType');
+        const eventTypeOtherWrap = document.getElementById('eventTypeOtherWrap');
+        const eventTypeOtherInput = document.getElementById('eventTypeOther');
+        const isOtherType = eventTypeSelect?.value === 'Other';
+        if (eventTypeOtherWrap) eventTypeOtherWrap.classList.toggle('d-none', !isOtherType);
+        if (!isOtherType && eventTypeOtherInput) eventTypeOtherInput.classList.remove('is-invalid');
+
+        const rawEventType = eventTypeSelect?.value || '';
+        const customEventType = eventTypeOtherInput?.value.trim() || '';
+        const eventTypeVal = rawEventType === 'Other'
+            ? (customEventType ? `Other: ${customEventType}` : 'Other')
+            : (rawEventType || 'Not selected');
+        const eventTimeVal = document.getElementById('eventTime')?.value || 'Not selected';
+        const guestCountVal = pkg && pkg.paxCount > 0 ? String(pkg.paxCount) : '';
+        const venueVal = document.getElementById('eventVenue')?.value.trim() || 'Not specified';
+
+        document.getElementById('summaryEventType').textContent = eventTypeVal;
+        document.getElementById('summaryEventDate').textContent = formatDisplayDate(selectedDateIso);
+        document.getElementById('summaryEventTime').textContent = eventTimeVal || 'Not selected';
+
+        document.getElementById('summaryPackageName').textContent = pkg ? pkg.name : 'Package: Not selected';
+        document.getElementById('summaryPackagePrice').textContent = formatPeso(pkgPrice);
+        document.getElementById('summaryAddonsPrice').textContent = formatPeso(addonsTotal);
+        document.getElementById('summaryTotal').textContent = formatPeso(grandTotal);
+        document.getElementById('summaryDownPayment').textContent = formatPeso(downPayment);
+        document.getElementById('summaryBalance').textContent = formatPeso(balance);
+
+        const mobileTotal = document.getElementById('mobileRunningTotal');
+        const mobileDown = document.getElementById('mobileDownPayment');
+        if (mobileTotal) mobileTotal.textContent = formatPeso(grandTotal);
+        if (mobileDown) mobileDown.textContent = formatPeso(downPayment);
+
+        document.getElementById('reviewEventSummary').textContent =
+            `${eventTypeVal || 'Event'} · ${formatDisplayDate(selectedDateIso)} at ${eventTimeVal || 'TBD'}${guestCountVal ? ` · ${guestCountVal} guests` : ''}`;
+        document.getElementById('reviewVenueSummary').textContent = venueVal;
+        document.getElementById('reviewPackageLine').textContent = pkg ? `${pkg.name} (${formatPeso(pkgPrice)})` : 'No package selected';
+        document.getElementById('reviewAddonsLine').textContent = addons.length > 0
+            ? addons.map((a) => `${a.name} (${formatPeso(a.price)})`).join(', ')
+            : 'None';
+        document.getElementById('reviewTotal').textContent = formatPeso(grandTotal);
+        document.getElementById('reviewDownPayment').textContent = formatPeso(downPayment);
+        document.getElementById('reviewBalance').textContent = formatPeso(balance);
     }
 
-    document.getElementById('calPrevBtn').addEventListener('click', () => {
-        calMonth--;
-        if (calMonth < 1) { calMonth = 12; calYear--; }
-        loadCalendar();
+    function validateStep(stepNumber) {
+        let valid = true;
+        const panel = wizard.querySelector(`[data-step-panel="${stepNumber}"]`);
+        if (!panel) return true;
+
+        if (stepNumber === 1) {
+            const requiredIds = ['eventType', 'eventDate', 'eventTime', 'eventVenue'];
+            if (document.getElementById('eventType')?.value === 'Other') requiredIds.push('eventTypeOther');
+            requiredIds.forEach((id) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const fieldValid = el.value.trim() !== '';
+                el.classList.toggle('is-invalid', !fieldValid);
+                if (!fieldValid) valid = false;
+            });
+        }
+
+        if (stepNumber === 2) {
+            const pkg = getSelectedPackage();
+            const pkgFeedback = document.getElementById('packageSelectionFeedback');
+            if (!pkg) {
+                pkgFeedback?.classList.remove('d-none');
+                pkgFeedback?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                window.showMbbToast?.('Please choose a grazing package to continue.', 'danger');
+                return false;
+            }
+            pkgFeedback?.classList.add('d-none');
+        }
+
+        if (stepNumber === 3) {
+            const requiredIds = ['contactName', 'contactPhone', 'contactEmail'];
+            requiredIds.forEach((id) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                let fieldValid = el.value.trim() !== '';
+                if (fieldValid && el.type === 'email') {
+                    fieldValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(el.value.trim());
+                }
+                el.classList.toggle('is-invalid', !fieldValid);
+                if (!fieldValid) valid = false;
+            });
+
+            const channelCheckboxes = Array.from(wizard.querySelectorAll('input[name="preferred_channels[]"]'));
+            const channelFeedback = document.getElementById('preferredChannelFeedback');
+            const anyChannelChecked = channelCheckboxes.some((cb) => cb.checked);
+            channelCheckboxes.forEach((cb) => cb.classList.toggle('is-invalid', !anyChannelChecked));
+            channelFeedback?.classList.toggle('d-none', anyChannelChecked);
+            channelFeedback?.classList.toggle('d-block', !anyChannelChecked);
+            if (!anyChannelChecked) valid = false;
+
+            const termsCheck = document.getElementById('termsConsent');
+            if (termsCheck) {
+                termsCheck.classList.toggle('is-invalid', !termsCheck.checked);
+                if (!termsCheck.checked) valid = false;
+            }
+        }
+
+        if (!valid) {
+            panel.querySelector('.is-invalid')?.focus();
+            window.showMbbToast?.('Please check the highlighted fields before continuing.', 'danger');
+        }
+        return valid;
+    }
+
+    function showStep(stepNumber) {
+        currentStep = stepNumber;
+        stepPanels.forEach((panel) => {
+            const panelStep = parseInt(panel.getAttribute('data-step-panel'), 10);
+            panel.classList.toggle('d-none', panelStep !== currentStep);
+        });
+        stepperItems.forEach((item) => {
+            const itemStep = parseInt(item.getAttribute('data-stepper-item'), 10);
+            item.classList.toggle('is-active', itemStep === currentStep);
+            item.classList.toggle('is-complete', itemStep < currentStep);
+        });
+        prevBtn.classList.toggle('d-none', currentStep === 1);
+        nextBtn.classList.toggle('d-none', currentStep === totalSteps);
+        submitBtn.classList.toggle('d-none', currentStep !== totalSteps);
+
+        updateSummary();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    prevBtn.addEventListener('click', () => {
+        if (currentStep > 1) showStep(currentStep - 1);
     });
-    document.getElementById('calNextBtn').addEventListener('click', () => {
-        calMonth++;
-        if (calMonth > 12) { calMonth = 1; calYear++; }
-        loadCalendar();
+    nextBtn.addEventListener('click', () => {
+        if (validateStep(currentStep) && currentStep < totalSteps) showStep(currentStep + 1);
     });
 
-    document.querySelectorAll('input[name="selected_package_tier"], .addon-checkbox').forEach(el => {
-        el.addEventListener('change', updateSummary);
+    wizard.addEventListener('change', (event) => {
+        if (event.target?.name === 'preferred_channels[]') {
+            const boxes = Array.from(wizard.querySelectorAll('input[name="preferred_channels[]"]'));
+            if (boxes.some((cb) => cb.checked)) {
+                boxes.forEach((cb) => cb.classList.remove('is-invalid'));
+                const fb = document.getElementById('preferredChannelFeedback');
+                fb?.classList.add('d-none');
+                fb?.classList.remove('d-block');
+            }
+        }
+        const paxSelect = event.target.closest?.('.package-pax-select');
+        if (paxSelect) {
+            const card = paxSelect.closest('.package-select-card');
+            const radio = card?.querySelector('input[name="package_id"]');
+            const priceEl = card?.querySelector('[data-pkg-price-display]');
+            const opt = paxSelect.selectedOptions?.[0];
+            if (radio) radio.checked = true;
+            if (priceEl && opt) {
+                priceEl.textContent = formatPeso(parseFloat(opt.getAttribute('data-tier-price') || '0'));
+            }
+        }
+        if (event.target?.name === 'package_id' || paxSelect) {
+            document.getElementById('packageSelectionFeedback')?.classList.add('d-none');
+        }
+        updateSummary();
     });
 
-    document.getElementById('toStep2Btn').addEventListener('click', () => {
-        if (!selectedDate) return showAlert('Please pick an available event date on the calendar.');
-        if (!document.querySelector('input[name="selected_package_tier"]:checked')) return showAlert('Please choose a grazing package tier.');
-        setStep(2);
+    wizard.addEventListener('input', (event) => {
+        if (event.target.classList.contains('is-invalid')) {
+            event.target.classList.remove('is-invalid');
+        }
+        updateSummary();
     });
 
-    document.getElementById('backToStep1Btn').addEventListener('click', () => setStep(1));
-    document.getElementById('backToStep2Btn').addEventListener('click', () => setStep(2));
+    wizard.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (!validateStep(1)) return showStep(1);
+        if (!validateStep(2)) return showStep(2);
+        if (!validateStep(3)) return;
 
-    document.getElementById('toStep3Btn').addEventListener('click', () => {
-        const name = document.getElementById('bFullName').value.trim();
-        const phone = document.getElementById('bPhone').value.trim();
-        const loc = document.getElementById('bEventLocation').value.trim();
-        if (!name || !phone || !loc) return showAlert('Please fill in your full name, mobile number, and venue.');
-        const items = getSelectedItems();
-        const total = items.reduce((a, i) => a + i.price, 0);
-        document.getElementById('reviewDetailsBox').innerHTML = `
-            <div class="row g-2">
-                <div class="col-sm-6"><span class="text-muted-brand">Name:</span> <strong>${name}</strong></div>
-                <div class="col-sm-6"><span class="text-muted-brand">Mobile:</span> <strong>${phone}</strong></div>
-                <div class="col-sm-6"><span class="text-muted-brand">Email:</span> <strong>${document.getElementById('bEmail').value.trim() || '—'}</strong></div>
-                <div class="col-sm-6"><span class="text-muted-brand">Event:</span> <strong>${document.getElementById('bEventType').value}</strong></div>
-                <div class="col-sm-6"><span class="text-muted-brand">Date &amp; Time:</span> <strong>${selectedDate} ${document.getElementById('bEventTime').value.trim()}</strong></div>
-                <div class="col-sm-6"><span class="text-muted-brand">Venue:</span> <strong>${loc}</strong></div>
-                <div class="col-12 mt-2 pt-2 border-top"><span class="text-muted-brand">Selected Items:</span> ${items.map(i => i.label).join(', ')}</div>
-                <div class="col-12"><span class="text-muted-brand">Estimated Total:</span> <strong>${fmtPeso(total)}</strong></div>
-            </div>`;
-        setStep(3);
-    });
+        const pkg = getSelectedPackage();
+        const addons = getSelectedAddons();
+        const rawType = document.getElementById('eventType').value;
+        const otherType = document.getElementById('eventTypeOther')?.value.trim() || '';
+        const displayType = rawType === 'Other' && otherType ? `Other: ${otherType}` : rawType;
 
-    document.getElementById('submitBookingBtn').addEventListener('click', async () => {
-        const btn = document.getElementById('submitBookingBtn');
-        btn.disabled = true;
-        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Submitting...';
-        showAlert('');
+        const allergies = Array.from(wizard.querySelectorAll('input[name="allergies[]"]:checked')).map((el) => el.value);
+        const notesText = document.getElementById('specialRequests')?.value.trim() || '';
+        const channels = Array.from(wizard.querySelectorAll('input[name="preferred_channels[]"]:checked')).map((el) => el.value);
+        const combinedRequests = [
+            pkg?.paxCount ? `Guests: ${pkg.paxCount}` : '',
+            channels.length ? `Preferred channel: ${channels.join(', ')}` : '',
+            allergies.length ? `Dietary: ${allergies.join(', ')}` : '',
+            notesText,
+        ].filter(Boolean).join(' | ');
 
+        const items = [];
+        if (pkg && pkg.tierId > 0) {
+            items.push({ item_type: 'Package', package_tier_id: pkg.tierId, quantity: 1 });
+        }
+        addons.forEach((a) => {
+            if (a.tierId > 0) items.push({ item_type: 'Addon', addon_tier_id: a.tierId, quantity: 1 });
+        });
+
+        const customerEmail = document.getElementById('contactEmail').value.trim();
+        const payload = {
+            full_name: document.getElementById('contactName').value.trim(),
+            phone: document.getElementById('contactPhone').value.trim(),
+            email: customerEmail,
+            event_type: displayType,
+            event_date: selectedDateIso,
+            event_time: document.getElementById('eventTime')?.value || null,
+            event_location: document.getElementById('eventVenue').value.trim(),
+            special_requests: combinedRequests || null,
+            items,
+        };
+
+        submitBtn.disabled = true;
         try {
-            const payload = {
-                full_name: document.getElementById('bFullName').value.trim(),
-                phone: document.getElementById('bPhone').value.trim(),
-                email: document.getElementById('bEmail').value.trim() || null,
-                event_type: document.getElementById('bEventType').value,
-                event_date: selectedDate,
-                event_time: document.getElementById('bEventTime').value.trim() || null,
-                event_location: document.getElementById('bEventLocation').value.trim(),
-                special_requests: document.getElementById('bSpecialRequests').value.trim() || null,
-                items: getSelectedItems().map(({ item_type, package_tier_id, addon_tier_id, quantity }) => ({
-                    item_type, package_tier_id, addon_tier_id, quantity
-                })),
-            };
-
             const resp = await fetch(storeUrl, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrf,
+                },
                 body: JSON.stringify(payload),
             });
-            const data = await resp.json();
-            if (!resp.ok || !data.success) {
-                throw new Error(data.error || data.message || 'Unable to submit booking. Please check your details.');
+            const json = await resp.json();
+            if (!resp.ok || !json.success) {
+                throw new Error(json.error || json.message || 'Unable to submit booking request.');
             }
 
-            document.getElementById('bookingWizardRow').classList.add('d-none');
-            document.getElementById('bookingStepper').classList.add('d-none');
-            document.getElementById('successRefCode').textContent = data.data.reference_code;
-            document.getElementById('successTrackLink').href = data.data.track_url;
-            document.getElementById('bookingSuccessCard').classList.remove('d-none');
+            const created = json.data || {};
+            const refNumber = created.reference_code || 'MBB-PENDING';
+            const total = Number(created.total_price || ((pkg ? pkg.price : 0) + addons.reduce((s, a) => s + a.price, 0)));
+            const downPayment = total * downPaymentRate;
+
+            document.getElementById('confirmRefNumber').textContent = refNumber;
+            document.getElementById('confirmEventSummary').textContent = `${displayType} on ${formatDisplayDate(selectedDateIso)}`;
+            document.getElementById('confirmDownPayment').textContent = formatPeso(downPayment);
+            document.getElementById('confirmCustomerEmail').textContent = customerEmail;
+            document.getElementById('confirmTrackLink').href = created.track_url || `${trackBaseUrl}?ref=${encodeURIComponent(refNumber)}&contact=${encodeURIComponent(customerEmail)}`;
+
+            wizard.classList.add('d-none');
+            document.getElementById('mobileTotalBar')?.classList.add('d-none');
+            document.getElementById('bookingConfirmation')?.classList.remove('d-none');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            window.showMbbToast?.(`Booking request ${refNumber} submitted!`, 'success');
         } catch (err) {
-            showAlert(err.message);
+            window.showMbbToast?.(err.message || 'Unable to submit booking request.', 'danger');
         } finally {
-            btn.disabled = false;
-            btn.innerHTML = '<i class="bi bi-check2-circle me-1"></i>Submit Booking Request';
+            submitBtn.disabled = false;
         }
     });
 
-    updateSummary();
-    loadCalendar();
+    renderCalendar();
+    showStep(1);
 });
 </script>
 @endpush

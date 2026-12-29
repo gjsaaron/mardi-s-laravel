@@ -30,7 +30,7 @@
                     <div class="d-flex justify-content-between align-items-center mt-1">
                         <span class="text-muted" style="font-size: 11px;">{{ $n->created_at?->diffForHumans() }}</span>
                         @if($n->related_booking_id)
-                            <a href="{{ route('owner.bookings.show', $n->related_booking_id) }}" class="small text-decoration-none fw-medium">Open &rarr;</a>
+                            <a href="{{ route('owner.bookings.show', $n->related_booking_id) }}" wire:navigate class="small text-decoration-none fw-medium">Open &rarr;</a>
                         @endif
                     </div>
                 </div>

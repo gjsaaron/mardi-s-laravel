@@ -66,7 +66,7 @@
                     </button>
                 </div>
                 @forelse($selectedDayBookings as $b)
-                    <a href="{{ route('owner.bookings.show', $b->id) }}" class="d-block border rounded-3 p-3 mb-2 text-decoration-none text-dark bg-light">
+                    <a href="{{ route('owner.bookings.show', $b->id) }}" wire:navigate class="d-block border rounded-3 p-3 mb-2 text-decoration-none text-dark bg-light">
                         <div class="d-flex justify-content-between align-items-center mb-1">
                             <strong class="font-monospace small">{{ $b->reference_code }}</strong>
                             <span class="badge {{ in_array($b->status, ['Confirmed', 'Completed']) ? 'text-bg-success' : 'text-bg-warning' }}">{{ $b->status }}</span>
